@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avid Bin Maker</title>
+<style>
+  :root {
+    --bg: #0b0d14; --panel: #141724; --card: #1a1e30; --border: #262b42;
+    --border-light: #333a5c; --text: #e8eaf2; --text-2: #9aa1bd; --muted: #5c637f;
+    --accent: #22d3ee; --accent-dim: rgba(34,211,238,.12); --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; min-height: 100vh; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 20px; letter-spacing: .3px; }
+  .sub { color: var(--text-2); font-size: 12.5px; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--text-2); margin-bottom: 10px; }
+  .drop { border: 1.5px dashed var(--border-light); border-radius: 10px; padding: 18px 12px; text-align: center; color: var(--muted); font-size: 12.5px; cursor: pointer; transition: .15s; }
+  .drop.over { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 2px 6px 2px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  .chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 2px; }
+  .chip button:hover { color: var(--err); }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  input[type=text] { background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 7px 10px; font-size: 13px; flex: 1; min-width: 0; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  .btn { background: var(--card); border: 1px solid var(--border); color: var(--text-2); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #06222a; font-weight: 600; }
+  .btn.primary:disabled { opacity: .35; cursor: not-allowed; }
+  .btn.ghost { background: none; border: none; }
+  .set { border: 1px solid var(--border-light); background: rgba(255,255,255,.02); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .set-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; color: var(--text-2); font-weight: 600; }
+  .num { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); margin-right: 6px; font-size: 10.5px; }
+  .set-row { display: flex; gap: 6px; align-items: center; }
+  .rolltag { background: var(--accent-dim); color: var(--accent); font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 5px 7px; letter-spacing: .5px; }
+  .example { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .example b { color: var(--text-2); font-weight: 500; }
+  .preview { max-height: 300px; overflow: auto; font: 12px/1.7 ui-monospace, Menlo, monospace; color: var(--text-2); }
+  .footer-note { color: var(--muted); font-size: 11.5px; margin-top: 8px; }
+  .result { border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin-top: 12px; display: none; }
+  .result.ok { display: block; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.25); color: var(--ok); }
+  .result.err { display: block; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25); color: var(--err); }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Avid Bin Maker</h1>
+  <p class="sub">Create empty Media Composer bins (.avb) from roll names — one bin per roll per naming set.
+  Bins are cross-platform (Mac &amp; Windows) and open in <b>MC 23.12.3 and newer</b>. Each bin carries a unique internal ID.</p>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div class="label">Rolls <span id="rollCount" class="muted"></span></div>
+        <div id="drop" class="drop">Drop roll folders here (only their names are read)<br>or type roll names below</div>
+        <div class="row">
+          <input id="rollInput" type="text" placeholder="A001, B002, C003…  (Enter to add)">
+          <button id="addRolls" class="btn">Add</button>
+        </div>
+        <div id="chips" class="chips"></div>
+        <div class="row" id="clearRow" style="display:none">
+          <button id="clearAll" class="btn ghost" style="color:var(--muted)">✕ Clear all</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="label">Naming Sets</div>
+        <div id="sets"></div>
+        <button id="addSet" class="btn">+ Add another bin per roll</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="label">Preview <span id="planCount" class="muted"></span></div>
+        <div id="preview" class="preview muted">Add rolls to preview bin names.</div>
+        <div class="actions">
+          <button id="createDir" class="btn primary" disabled>Create in folder…</button>
+          <button id="createZip" class="btn" disabled>Download ZIP</button>
+        </div>
+        <p class="footer-note">“Create in folder…” writes bins straight into a folder you pick (Chrome/Edge).
+        The ZIP works everywhere. Existing bins are never overwritten.</p>
+        <div id="result" class="result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { planBins, makeBinBytes, binNameFor } from './src/avidBin.js'
+import { buildZip } from './src/zip.js'
+
+const $ = (id) => document.getElementById(id)
+let rolls = []
+let sets = [{ prefix: '', suffix: '' }]
+
+// ── Rolls ─────────────────────────────────────────────────────────────────
+function addRollNames(names) {
+  for (const n of names.map(s => s.trim()).filter(Boolean)) {
+    if (!rolls.some(r => r.toLowerCase() === n.toLowerCase())) rolls.push(n)
+  }
+  render()
+}
+const drop = $('drop')
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over') })
+drop.addEventListener('dragleave', () => drop.classList.remove('over'))
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('over')
+  const names = []
+  for (const item of e.dataTransfer.items) {
+    const entry = item.webkitGetAsEntry?.()
+    if (entry?.isDirectory) names.push(entry.name)
+  }
+  if (names.length) addRollNames(names)
+})
+drop.addEventListener('click', () => $('rollInput').focus())
+$('addRolls').addEventListener('click', () => { addRollNames($('rollInput').value.split(/[,\n]/)); $('rollInput').value = '' })
+$('rollInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { addRollNames(e.target.value.split(/[,\n]/)); e.target.value = '' } })
+$('clearAll').addEventListener('click', () => { rolls = []; render() })
+
+// ── Naming sets ───────────────────────────────────────────────────────────
+$('addSet').addEventListener('click', () => { sets.push({ prefix: '', suffix: '' }); render() })
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render() {
+  $('rollCount').textContent = rolls.length ? `(${rolls.length})` : ''
+  $('chips').innerHTML = ''
+  rolls.forEach((r, i) => {
+    const chip = document.createElement('span')
+    chip.className = 'chip'
+    chip.append(r)
+    const x = document.createElement('button')
+    x.textContent = '×'
+    x.onclick = () => { rolls.splice(i, 1); render() }
+    chip.append(x)
+    $('chips').append(chip)
+  })
+  $('clearRow').style.display = rolls.length ? 'flex' : 'none'
+
+  const example = rolls[0] || 'A001'
+  const setsEl = $('sets')
+  setsEl.innerHTML = ''
+  sets.forEach((s, i) => {
+    const box = document.createElement('div')
+    box.className = 'set'
+    const head = document.createElement('div')
+    head.className = 'set-head'
+    head.innerHTML = `<span><span class="num">${i + 1}</span>Naming set ${i + 1}</span>`
+    if (sets.length > 1) {
+      const rm = document.createElement('button')
+      rm.className = 'btn ghost'; rm.style.color = 'var(--muted)'; rm.style.padding = '0 4px'
+      rm.textContent = '×'
+      rm.onclick = () => { sets.splice(i, 1); render() }
+      head.append(rm)
+    }
+    const row = document.createElement('div')
+    row.className = 'set-row'
+    const pre = document.createElement('input'); pre.type = 'text'; pre.placeholder = 'prefix'; pre.value = s.prefix
+    const tag = document.createElement('span'); tag.className = 'rolltag'; tag.textContent = 'ROLL'
+    const suf = document.createElement('input'); suf.type = 'text'; suf.placeholder = 'suffix'; suf.value = s.suffix
+    pre.oninput = () => { s.prefix = pre.value; renderPlan(); renderExample(box, s, example) }
+    suf.oninput = () => { s.suffix = suf.value; renderPlan(); renderExample(box, s, example) }
+    row.append(pre, tag, suf)
+    const ex = document.createElement('div'); ex.className = 'example'
+    box.append(head, row, ex)
+    renderExample(box, s, example)
+    setsEl.append(box)
+  })
+  renderPlan()
+}
+function renderExample(box, s, example) {
+  box.querySelector('.example').innerHTML = `→ <b>${(binNameFor(example, s) || '—')}.avb</b>`
+}
+function renderPlan() {
+  const plan = planBins(rolls, sets)
+  $('planCount').textContent = plan.length ? `— ${plan.length} bin${plan.length !== 1 ? 's' : ''}` : ''
+  $('preview').textContent = plan.length ? plan.map(p => p.file).join('\n') : 'Add rolls to preview bin names.'
+  $('preview').classList.toggle('muted', !plan.length)
+  $('createZip').disabled = !plan.length
+  $('createDir').disabled = !plan.length || !window.showDirectoryPicker
+  $('createDir').title = window.showDirectoryPicker ? '' : 'Folder access needs Chrome or Edge — use the ZIP instead'
+  showResult('', '')
+}
+function showResult(kind, msg) {
+  const el = $('result')
+  el.className = 'result' + (kind ? ' ' + kind : '')
+  el.textContent = msg
+}
+
+// ── Create ────────────────────────────────────────────────────────────────
+$('createZip').addEventListener('click', () => {
+  const plan = planBins(rolls, sets)
+  if (!plan.length) return
+  const zip = buildZip(plan.map(p => ({ name: p.file, bytes: makeBinBytes() })).map(e => ({ name: e.name, data: e.bytes })))
+  const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
+  const a = document.createElement('a')
+  a.href = url; a.download = 'AvidBins.zip'; a.click()
+  URL.revokeObjectURL(url)
+  showResult('ok', `ZIP with ${plan.length} bin${plan.length !== 1 ? 's' : ''} downloaded.`)
+})
+
+$('createDir').addEventListener('click', async () => {
+  const plan = planBins(rolls, sets)
+  if (!plan.length || !window.showDirectoryPicker) return
+  let dir
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }) } catch { return }
+  const created = [], skipped = []
+  for (const p of plan) {
+    try {
+      await dir.getFileHandle(p.file, { create: false })
+      skipped.push(p.file)                       // exists — never overwrite
+    } catch {
+      const fh = await dir.getFileHandle(p.file, { create: true })
+      const w = await fh.createWritable()
+      await w.write(makeBinBytes())
+      await w.close()
+      created.push(p.file)
+    }
+  }
+  showResult(skipped.length && !created.length ? 'err' : 'ok',
+    `${created.length} bin${created.length !== 1 ? 's' : ''} created` +
+    (skipped.length ? ` — ${skipped.length} skipped (already exist): ${skipped.join(', ')}` : '.'))
+})
+
+render()
+</script>
+</body>
+</html>
