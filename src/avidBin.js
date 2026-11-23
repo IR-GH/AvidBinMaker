@@ -1,5 +1,11 @@
 import { AVB_TEMPLATE_BASE64, AVB_TEMPLATE_LENGTH, AVB_BIN_UID_OFFSET, AVB_TEMPLATE_UID_HEX } from './avbTemplate.js'
 
+/** Release version — shown at the top of the page; must match package.json (test-locked). */
+export const VERSION = '1.1.0'
+
+/** Minimum Media Composer version this release targets. */
+export const MIN_MC_VERSION = '2025.12.2'
+
 /**
  * avidBin — core logic for creating Avid Media Composer bins (.avb).
  * Pure ES module, runs in both browsers and Node.
@@ -12,6 +18,12 @@ import { AVB_TEMPLATE_BASE64, AVB_TEMPLATE_LENGTH, AVB_BIN_UID_OFFSET, AVB_TEMPL
  *     open bin'), so every copy gets a fresh crypto-random uid patched at a
  *     fixed offset in the template.
  *   - Bin locking (.lck) and the Attic key off the file name, not the uid.
+ *
+ * MC 2025.12.2 check (v1.1.0): bins saved by 25.12.2 use the same on-disk
+ * object versions as the 23.12.3 template (Bin 0x0e, BinViewSetting 0x06,
+ * Attributes 0x01) and the same Bin property layout, so the template and
+ * the uid patch are unchanged. 25.12 only adds content MC fills in on save
+ * (e.g. the NEXIS Cache column, unified 'Avid DNx' resolution names).
  */
 
 function decodeBase64(b64) {

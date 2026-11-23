@@ -1,5 +1,7 @@
 # Avid Bin Maker
 
+**Version 1.1.0** — minimum Media Composer **2025.12.2**
+
 Create empty **Avid Media Composer bins (.avb)** from roll names — in the browser.
 
 Drop roll folders (only their **names** are read — no media is touched or uploaded) or type
@@ -10,8 +12,13 @@ your machine.
 
 ## Compatibility
 
-- Bins open in **Media Composer 23.12.3 and newer**, on **macOS and Windows** (bins are
-  cross-platform by design).
+- Built for **Media Composer 2025.12.2 and newer**, on **macOS and Windows** (bins are
+  cross-platform by design). The template was saved by 23.12.3, so older systems back to
+  that version can still open the bins, but 2025.12.2 is the supported minimum.
+- **2025.12.2 check:** the bin format was compared against bins saved by Media Composer
+  25.12.2 — same on-disk object versions (Bin, Bin View, Attributes) and same Bin layout —
+  so no template change was needed. The first save in 2025.12.2 restamps the bin with
+  that version.
 - Each bin carries a **unique internal ID**. Media Composer refuses to open two bins that
   share one internal ID — naive template copies collide; these don't.
 - Existing `.avb` files are never overwritten.
@@ -25,6 +32,12 @@ bin's displayed name from the **file name** — the internal Bin object has no n
 so naming the file names the bin. Per copy, a fresh crypto-random `uint64` is patched at
 the Bin object's internal `uid` offset; the loader integrity-checks the template header,
 length and uid bytes before every use.
+
+## Version history
+
+- **1.1.0** — Minimum Media Composer raised to 2025.12.2; bin format re-checked against
+  25.12.2-saved bins (no change needed). Version number shown at the top of the page.
+- **1.0.0** — First release (Media Composer 23.12.3).
 
 ## Run it
 
@@ -57,5 +70,5 @@ const bins = makeBins(['A001', 'B002'], [
 npm test
 ```
 
-Locks: template integrity + verified-empty, unique-uid patching, name
+Locks: version number (page, library and `package.json` agree), template integrity + verified-empty, unique-uid patching, name
 sanitisation/dedupe rules, and ZIP output (validated against `unzip`).

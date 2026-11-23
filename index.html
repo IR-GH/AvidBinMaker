@@ -47,13 +47,14 @@
   .result.err { display: block; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25); color: var(--err); }
   .actions { display: flex; gap: 8px; margin-top: 14px; }
   .muted { color: var(--muted); }
+  .version { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); font-size: 11.5px; font-weight: 600; letter-spacing: .3px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Avid Bin Maker</h1>
+  <h1>Avid Bin Maker <span id="version" class="version"></span></h1>
   <p class="sub">Create empty Media Composer bins (.avb) from roll names — one bin per roll per naming set.
-  Bins are cross-platform (Mac &amp; Windows) and open in <b>MC 23.12.3 and newer</b>. Each bin carries a unique internal ID.</p>
+  Bins are cross-platform (Mac &amp; Windows) and built for <b>Media Composer <span id="minMc">2025.12.2</span> and newer</b>. Each bin carries a unique internal ID.</p>
 
   <div class="grid">
     <div>
@@ -94,10 +95,13 @@
 </div>
 
 <script type="module">
-import { planBins, makeBinBytes, binNameFor } from './src/avidBin.js'
+import { planBins, makeBinBytes, binNameFor, VERSION, MIN_MC_VERSION } from './src/avidBin.js'
 import { buildZip } from './src/zip.js'
 
 const $ = (id) => document.getElementById(id)
+$('version').textContent = `v${VERSION}`
+$('minMc').textContent = MIN_MC_VERSION
+document.title = `Avid Bin Maker v${VERSION}`
 let rolls = []
 let sets = [{ prefix: '', suffix: '' }]
 

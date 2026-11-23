@@ -4,7 +4,9 @@
 // Provenance: a bin saved by Media Composer 23.12.3 (Windows), stripped of
 // its contents with pyavb and verified empty (0 items, no media references,
 // stock MC bin view settings intact). Bins are cross-platform (Mac/Windows)
-// and open in MC 23.12.3 and newer.
+// and open in MC 23.12.3 and newer. Re-checked against bins saved by
+// MC 2025.12.2 (the minimum supported version from v1.1.0): the on-disk
+// object versions and Bin layout are identical, so this template stands.
 //
 // AVB_BIN_UID_OFFSET: byte offset of the Bin object internal uid (uint64),
 // found by differential pyavb writes. Media Composer refuses to open two
